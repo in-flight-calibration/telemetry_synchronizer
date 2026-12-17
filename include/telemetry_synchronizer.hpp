@@ -124,44 +124,52 @@ private:
 
         ifc_msgs::msg::AutopilotTelemetry telemetry;
         telemetry.image_timestamp = stream_info.image_timestamp;
-        telemetry.attitude.fill(nan);
-        telemetry.angular_velocity.fill(nan);
-        telemetry.position.fill(nan);
-        telemetry.velocity.fill(nan);
-        telemetry.ref_lat = std::numeric_limits<double>::quiet_NaN();
-        telemetry.ref_lon = std::numeric_limits<double>::quiet_NaN();
-        telemetry.ref_alt = nan;
-        telemetry.latitude = std::numeric_limits<double>::quiet_NaN();
-        telemetry.longitude = std::numeric_limits<double>::quiet_NaN();
-        telemetry.altitude = nan;
+
+        auto& att = telemetry.attitude;
+        auto& lp = telemetry.local_position;
+        auto& gp = telemetry.global_position;
+
+        att.header.stamp = rclcpp::Time(timestamp);
+        att.q.fill(nan);
+        att.angular_velocity.fill(nan);
+        lp.header.stamp = rclcpp::Time(timestamp);
+        lp.position.fill(nan);
+        lp.velocity.fill(nan);
+        lp.ref_lat = std::numeric_limits<double>::quiet_NaN();
+        lp.ref_lon = std::numeric_limits<double>::quiet_NaN();
+        lp.ref_alt = nan;
+        gp.header.stamp = rclcpp::Time(timestamp);
+        gp.latitude = std::numeric_limits<double>::quiet_NaN();
+        gp.longitude = std::numeric_limits<double>::quiet_NaN();
+        gp.altitude = nan;
 
         if (const auto attitude = _attitude->interpolateAndPrune(timestamp, *_attitude_utils, _attitude_keep))
         {
-            telemetry.attitude[0] = static_cast<float>(attitude->q.x());
-            telemetry.attitude[1] = static_cast<float>(attitude->q.y());
-            telemetry.attitude[2] = static_cast<float>(attitude->q.z());
-            telemetry.attitude[3] = static_cast<float>(attitude->q.w());
+            att.q[0] = static_cast<float>(attitude->q.x());
+            att.q[1] = static_cast<float>(attitude->q.y());
+            att.q[2] = static_cast<float>(attitude->q.z());
+            att.q[3] = static_cast<float>(attitude->q.w());
         }
 
         if (const auto angular_velocity = _angular_velocity->interpolateAndPrune(timestamp, *_angular_velocity_utils, _angular_velocity_keep))
         {
-            std::copy(angular_velocity->omega.begin(), angular_velocity->omega.end(), telemetry.angular_velocity.begin());
+            std::copy(angular_velocity->omega.begin(), angular_velocity->omega.end(), att.angular_velocity.begin());
         }
 
         if (const auto local_position = _local_position->interpolateAndPrune(timestamp, *_local_position_utils, _local_position_keep))
         {
-            std::copy(local_position->position.begin(), local_position->position.end(), telemetry.position.begin());
-            std::copy(local_position->velocity.begin(), local_position->velocity.end(), telemetry.velocity.begin());
-            telemetry.ref_lat = local_position->ref_lat;
-            telemetry.ref_lon = local_position->ref_lon;
-            telemetry.ref_alt = local_position->ref_alt;
+            std::copy(local_position->position.begin(), local_position->position.end(), lp.position.begin());
+            std::copy(local_position->velocity.begin(), local_position->velocity.end(), lp.velocity.begin());
+            lp.ref_lat = local_position->ref_lat;
+            lp.ref_lon = local_position->ref_lon;
+            lp.ref_alt = local_position->ref_alt;
         }
 
         if (const auto global_position = _global_position->interpolateAndPrune(timestamp, *_global_position_utils, _global_position_keep))
         {
-            telemetry.latitude = global_position->latitude;
-            telemetry.longitude = global_position->longitude;
-            telemetry.altitude = global_position->altitude_amsl;
+            gp.latitude = global_position->latitude;
+            gp.longitude = global_position->longitude;
+            gp.altitude = global_position->altitude_amsl;
         }
 
         telemetry.header.stamp = now();
